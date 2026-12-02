@@ -8,12 +8,12 @@ const std = @import("std");
 // know when a step doesn't need to be re-run).
 pub fn build(b: *std.Build) void {
     const bpf = b.addSystemCommand(&.{
-        "zig",                             "cc",
-        "-target",                         "bpfel-freestanding",
-        "-mcpu=v1",                        "-O2",
-        "-g",                              "-I/usr/include",
-        "-c",
-        "bpf/connect.bpf.c",               "-o",
+        "zig",      "cc",
+        "-target",  "bpfel-freestanding",
+        "-mcpu=v1", "-O2",
+        "-g",       "-I/usr/include",
+        "-c",       "bpf/connect.bpf.c",
+        "-o",
     });
     const bpf_obj = bpf.addOutputFileArg("connect.bpf.o");
     const install_bpf = b.addInstallFile(bpf_obj, "bpf/connect.bpf.o");
@@ -94,8 +94,6 @@ pub fn build(b: *std.Build) void {
             },
         }),
     });
-
-    
 
     // This declares intent for the executable to be installed into the
     // install prefix when running `zig build` (i.e. when executing the default
