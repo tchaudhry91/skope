@@ -1,0 +1,7 @@
+zig-out/
+.zig-cache/
+*.o
+
+# Working design notes are kept out of the repository until they are
+# generalised for publication.
+DESIGN.md
