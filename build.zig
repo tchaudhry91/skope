@@ -9,15 +9,21 @@ const std = @import("std");
 pub fn build(b: *std.Build) void {
     const bpf = b.addSystemCommand(&.{
         "zig",      "cc",
+        "-Wall",    "-Wextra",
         "-target",  "bpfel-freestanding",
         "-mcpu=v1", "-O2",
         "-g",       "-I/usr/include",
-        "-c",       "bpf/connect.bpf.c",
-        "-o",
+        "-c",
     });
-    const bpf_obj = bpf.addOutputFileArg("connect.bpf.o");
-    const install_bpf = b.addInstallFile(bpf_obj, "bpf/connect.bpf.o");
-    b.getInstallStep().dependOn(&install_bpf.step);
+    bpf.addFileArg(b.path("bpf/egress.bpf.c"));
+    bpf.addArg("-o");
+    const egress_bpf_obj = bpf.addOutputFileArg("egress.bpf.o");
+    const install_egress_bpf = b.addInstallFile(egress_bpf_obj, "bpf/egress.bpf.o");
+    b.getInstallStep().dependOn(&install_egress_bpf.step);
+
+    const bpf_chk = b.step("check-bpf", "Check BPF Compilation");
+    bpf_chk.dependOn(&bpf.step);
+
     // Standard target options allow the person running `zig build` to choose
     // what target to build for. Here we do not override the defaults, which
     // means any target is allowed, and the default is native. Other options
@@ -51,7 +57,7 @@ pub fn build(b: *std.Build) void {
         // which requires us to specify a target.
         .target = target,
     });
-    mod.addAnonymousImport("connect.bpf.o", .{ .root_source_file = bpf_obj });
+    mod.addAnonymousImport("egress.bpf.o", .{ .root_source_file = egress_bpf_obj });
 
     // Here we define an executable. An executable needs to have a root module
     // which needs to expose a `main` function. While we could add a main function

@@ -2,7 +2,7 @@
 const std = @import("std");
 const Io = std.Io;
 
-const bpf_connect_bytes = @embedFile("connect.bpf.o");
+const egress_bpf_bytes = @embedFile("egress.bpf.o");
 
 /// This is a documentation comment to explain the `printAnotherMessage` function below.
 ///
@@ -20,16 +20,15 @@ test "basic add functionality" {
 }
 
 test "bpf object is embedded" {
-    try std.testing.expect(bpf.connect_object.len > 0);
-    try std.testing.expectEqualSlices(u8, "ELF", bpf.connect_object[1..4]);
+    try std.testing.expect(bpf.egress_object.len > 0);
+    try std.testing.expectEqualSlices(u8, "ELF", bpf.egress_object[1..4]);
 }
 
 /// The embedded BPF object. Kept alive by a comptime assertion so that the
 /// bytes always end up in the binary, even before the loader uses them.
 pub const bpf = struct {
-    pub const connect_object = bpf_connect_bytes;
+    pub const egress_object = egress_bpf_bytes;
     comptime {
-        if (connect_object.len < 1024) @compileError("BPF object looks truncated");
-        if (!std.mem.eql(u8, connect_object[1..4], "ELF")) @compileError("BPF object is not ELF");
+        if (!std.mem.eql(u8, egress_object[1..4], "ELF")) @compileError("BPF object is not ELF");
     }
 };

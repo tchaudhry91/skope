@@ -20,6 +20,32 @@ agreement:
 - **Discuss before writing.** The default mode of this project so far has been
   long design conversation followed by small, deliberate edits. Keep that rhythm.
 
+## Teaching, not just telling
+
+Tanmay is an experienced application programmer and new to systems programming
+and eBPF. Part of the point of this project is that he learns it. So when
+explaining kernel or BPF concepts:
+
+- **Assume no kernel background.** `skb`, `ctx`, CO-RE, tracepoint, tracefs,
+  LPM trie are not shared vocabulary. Define them on first use, and say what
+  they are *for*, not just what they are called.
+- **Build a model before listing fields.** Where the thing sits in the path,
+  what it is attached to, and what it can and cannot see. The field list is
+  the boring part and lands fine once the model is there.
+- **Teach through the failure case.** A verifier rejection, a byte order that
+  looks plausible when wrong, a count that disagrees with a flow log — these
+  explain the shape of the system better than the happy path does.
+- **Say "I don't know" rather than recalling confidently.** Several details
+  here (the byte order of `remote_ip4`, the packing of `remote_port`, whether
+  `skb->len` is L2 or L3 at this hook) are measure-on-a-real-kernel questions.
+  Do not answer them from memory and do not let a plausible-sounding
+  recollection stand in for a measurement.
+- **One concept per exchange.** If a question needs three answers, give the
+  first and offer the rest. Do not dump.
+- **A decision is still a decision.** Explaining a trade-off is not permission
+  to act on it, and "this alternative looks better" is a proposal, not a
+  refactor.
+
 ## Read the design doc first
 
 **`argus-DESIGN.md` is required reading before substantive work.** It is
