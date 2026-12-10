@@ -38,6 +38,18 @@ pub fn build(b: *std.Build) void {
     // target and optimize options) will be listed when running `zig build --help`
     // in this directory.
 
+    // Add some C Libraries
+    const libbpf_c = b.addTranslateC(.{
+        .root_source_file = b.path("src/libbpf_c.h"),
+        .target = target,
+        .optimize = optimize,
+        .link_libc = true,
+    });
+
+    libbpf_c.linkSystemLibrary("bpf", .{});
+
+    const libbpf_module = libbpf_c.createModule();
+
     // This creates a module, which represents a collection of source files alongside
     // some compilation options, such as optimization mode and linked system libraries.
     // Zig modules are the preferred way of making Zig code available to consumers.
@@ -58,6 +70,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
     });
     mod.addAnonymousImport("egress.bpf.o", .{ .root_source_file = egress_bpf_obj });
+    mod.addImport("libbpf", libbpf_module);
 
     // Here we define an executable. An executable needs to have a root module
     // which needs to expose a `main` function. While we could add a main function
