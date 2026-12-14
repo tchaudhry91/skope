@@ -23,7 +23,17 @@ pub fn main(init: std.process.Init) !void {
     var stdout_file_writer: Io.File.Writer = .init(.stdout(), io, &stdout_buffer);
     const stdout_writer = &stdout_file_writer.interface;
 
-    try argus.load_probe(io, "egress");
+    var stderr_buffer: [1024]u8 = undefined;
+    var stderr_file_writer: Io.File.Writer = .init(.stderr(), io, &stderr_buffer);
+    const stderr_writer = &stderr_file_writer.interface;
+
+    var probe = try argus.bpfz.load(io);
+    errdefer probe.deinit() catch {
+        // Log later
+    };
+    try io.sleep(.fromSeconds(30), .awake);
+    try probe.deinit();
 
     try stdout_writer.flush(); // Don't forget to flush!
+    try stderr_writer.flush();
 }
