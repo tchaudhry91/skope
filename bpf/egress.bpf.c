@@ -51,6 +51,9 @@ int egress(struct __sk_buff *skb) {
 			if (val == NULL) {
 				// Move on and ignore this packet
 				return 1;
+			} else {
+				__sync_fetch_and_add(&val->bytes, len);
+				return 1;
 			}
 		}
 		// Ignore other errors for now
