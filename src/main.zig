@@ -7,9 +7,6 @@ pub fn main(init: std.process.Init) !void {
     const arena: std.mem.Allocator = init.arena.allocator();
 
     const args = try init.minimal.args.toSlice(arena);
-    for (args) |arg| {
-        std.log.info("arg: {s}", .{arg});
-    }
 
     const io = init.io;
 
@@ -21,8 +18,52 @@ pub fn main(init: std.process.Init) !void {
     var stderr_file_writer: Io.File.Writer = .init(.stderr(), io, &stderr_buffer);
     const stderr_writer = &stderr_file_writer.interface;
 
-    try argus.startEgress(io);
+    defer stdout_writer.flush() catch {}; // Don't forget to flush!
+    defer stderr_writer.flush() catch {};
 
-    try stdout_writer.flush(); // Don't forget to flush!
-    try stderr_writer.flush();
+    var config_file: []u8 = try arena.print("{s}", .{"/etc/argus.json"});
+
+    const user_args = args[1..];
+    for (user_args, 0..) |arg, i| {
+        if (std.mem.eql(u8, arg, "--version")) {
+            try printVersion(stdout_writer);
+            return;
+        }
+        if (std.mem.eql(u8, arg, "--help")) {
+            try printUsage(stdout_writer);
+            return;
+        }
+        if (std.mem.eql(u8, arg, "--config")) {
+            // check existence of next element too
+            if (i + 1 >= user_args.len) {
+                try printUsage(stderr_writer);
+                return error.MissingConfigPath;
+            }
+            config_file = try arena.print("{s}", .{user_args[i + 1]});
+            break;
+        }
+        try printUsage(stderr_writer);
+        return error.UnknownArgument;
+    }
+
+    try argus.startEgress(io);
+}
+
+pub fn printVersion(stdout: *std.Io.Writer) !void {
+    _ = try stdout.write("v-development\n");
+}
+
+pub fn printUsage(stdout: *std.Io.Writer) !void {
+    _ = try stdout.write(
+        \\argus — per-pod internet egress observability
+        \\
+        \\Usage:
+        \\  argus [options]
+        \\
+        \\Options:
+        \\  --help            Show this help and exit
+        \\  --version         Show version and exit
+        \\  --config <path>   Path to the config file
+        \\
+    );
 }

@@ -9,19 +9,22 @@ const egress_bpf_bytes = @embedFile("egress.bpf.o");
 pub fn startEgress(io: Io) !void {
     var p = try bpfz.load(io, egress_bpf_bytes, egress.EGRESS);
     defer p.deinit() catch {};
-    try io.sleep(.fromSeconds(5), .awake);
-    var sink: [egress.MAX_KEYS]egress.EgressEntry = std.mem.zeroes([egress.MAX_KEYS]egress.EgressEntry);
-    const total = try egress.drainEgressMap(&p, &sink);
-    std.debug.print("Total Entries:{d}\n", .{total});
-    for (0..total) |i| {
-        // dst_ip_be is 4 bytes in network order (big-endian); print them in
-        // memory order, most significant octet first: a.b.c.d.
-        const ip: [4]u8 = @bitCast(sink[i].key.dst_ip_be);
-        // dst_port_be is 2 bytes in network order; swap into host order for printing.
-        const port = @byteSwap(sink[i].key.dst_port_be);
-        std.debug.print("{d}.{d}.{d}.{d}:{d}  cgroup={d}  bytes={d}\n", .{
-            ip[0], ip[1],                 ip[2],             ip[3],
-            port,  sink[i].key.cgroup_id, sink[i].val.bytes,
-        });
+    var sink: [egress.MAX_KEYS]egress.EgressEntry = undefined;
+    while (true) {
+        try io.sleep(.fromSeconds(10), .awake);
+        sink = std.mem.zeroes([egress.MAX_KEYS]egress.EgressEntry);
+        const total = try egress.drainEgressMap(&p, &sink);
+        std.debug.print("Total Entries:{d}\n", .{total});
+        for (0..total) |i| {
+            // dst_ip_be is 4 bytes in network order (big-endian); print them in
+            // memory order, most significant octet first: a.b.c.d.
+            const ip: [4]u8 = @bitCast(sink[i].key.dst_ip_be);
+            // dst_port_be is 2 bytes in network order; swap into host order for printing.
+            const port = @byteSwap(sink[i].key.dst_port_be);
+            std.debug.print("{d}.{d}.{d}.{d}:{d}  cgroup={d}  bytes={d}\n", .{
+                ip[0], ip[1],                 ip[2],             ip[3],
+                port,  sink[i].key.cgroup_id, sink[i].val.bytes,
+            });
+        }
     }
 }
