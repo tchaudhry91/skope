@@ -8,12 +8,12 @@ const std = @import("std");
 // know when a step doesn't need to be re-run).
 pub fn build(b: *std.Build) void {
     const bpf = b.addSystemCommand(&.{
-        "zig",      "cc",
-        "-Wall",    "-Wextra",
-        "-target",  "bpfel-freestanding",
-        "-mcpu=v1", "-O2",
-        "-g",       "-I/usr/include",
-        "-c",
+        "zig",                "cc",
+        "-Wall",              "-Wextra",
+        "-target",            "bpfel-freestanding",
+        "-mcpu=v1",           "-O2",
+        "-g",                 "-I/usr/include",
+        "-fno-unwind-tables", "-c",
     });
     bpf.addFileArg(b.path("bpf/egress.bpf.c"));
     bpf.addArg("-o");
