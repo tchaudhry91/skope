@@ -12,7 +12,6 @@ pub fn startEgress(io: Io) !void {
     var sink: [egress.MAX_KEYS]egress.EgressEntry = undefined;
     while (true) {
         try io.sleep(.fromSeconds(10), .awake);
-        sink = std.mem.zeroes([egress.MAX_KEYS]egress.EgressEntry);
         const total = try egress.drainEgressMap(&p, &sink);
         std.debug.print("Total Entries:{d}\n", .{total});
         for (0..total) |i| {

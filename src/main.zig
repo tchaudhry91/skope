@@ -3,6 +3,8 @@ const Io = std.Io;
 
 const argus = @import("argus");
 
+const config = @import("config.zig");
+
 pub fn main(init: std.process.Init) !void {
     const arena: std.mem.Allocator = init.arena.allocator();
 
@@ -21,7 +23,8 @@ pub fn main(init: std.process.Init) !void {
     defer stdout_writer.flush() catch {}; // Don't forget to flush!
     defer stderr_writer.flush() catch {};
 
-    var config_file: []u8 = try arena.print("{s}", .{"/etc/argus.json"});
+    var config_file: []const u8 = "/etc/argus.json";
+    var conf: config.Config = undefined;
 
     const user_args = args[1..];
     for (user_args, 0..) |arg, i| {
@@ -39,12 +42,13 @@ pub fn main(init: std.process.Init) !void {
                 try printUsage(stderr_writer);
                 return error.MissingConfigPath;
             }
-            config_file = try arena.print("{s}", .{user_args[i + 1]});
+            config_file = user_args[i + 1];
             break;
         }
         try printUsage(stderr_writer);
         return error.UnknownArgument;
     }
+    conf = try config.parseConfig(io, arena, config_file);
 
     try argus.startEgress(io);
 }
