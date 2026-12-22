@@ -33,3 +33,7 @@ pub fn start(io: Io, arena: std.mem.Allocator, conf: config.Config) !void {
         }
     }
 }
+
+test {
+    std.testing.refAllDecls(@This());
+}
