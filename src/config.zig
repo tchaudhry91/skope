@@ -1,14 +1,18 @@
 const std = @import("std");
 const Io = std.Io;
+const log = std.log.scoped(.Config);
 
 pub const Config = struct {
-    window_seconds: ?u32 = null,
+    window_seconds: u32 = 30,
     egress: std.json.Value,
 };
 
 pub fn parseConfig(io: Io, arena: std.mem.Allocator, config_file: []const u8) !Config {
     const contents = try std.Io.Dir.cwd().readFileAlloc(io, config_file, arena, .limited(1 << 20));
-    defer arena.free(contents);
-
-    return std.json.parseFromSliceLeaky(Config, arena, contents, .{});
+    var cfg = try std.json.parseFromSliceLeaky(Config, arena, contents, .{});
+    if (cfg.window_seconds < 1) {
+        log.warn("changed minimum window to 1 second to avoid excessive overhead", .{});
+        cfg.window_seconds = 1;
+    }
+    return cfg;
 }
