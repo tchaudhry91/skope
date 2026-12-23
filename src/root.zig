@@ -12,8 +12,10 @@ pub fn start(io: Io, arena: std.mem.Allocator, conf: config.Config) !void {
     // Egress
     const egress_conf = try egress.parseConfig(arena, conf.egress);
     if (egress_conf.enabled) {
-        var p = try bpfz.load(io, egress_bpf_bytes, egress.EGRESS);
+        var p = try bpfz.load(egress_bpf_bytes);
         defer p.deinit() catch {};
+        try egress.populateIgnoreMap(&p, egress_conf);
+        try p.attach(io, egress.EGRESS);
         var sink: [egress.MAX_KEYS]egress.EgressEntry = undefined;
         while (true) {
             try io.sleep(.fromSeconds(conf.window_seconds), .awake);

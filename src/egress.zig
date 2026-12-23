@@ -6,6 +6,7 @@ const log = std.log.scoped(.egress);
 
 pub const EGRESS = "egress";
 pub const EGRESS_MAP = "egress_map";
+pub const IGNORE_MAP = "ignore_cidrs_map";
 pub const MAX_KEYS = 16384;
 
 const RawEgressConfig = struct {
@@ -72,6 +73,23 @@ fn parseCidr(cidr_str: []const u8) !Cidr {
         .prefix_len = prefix,
         .ip = @bitCast(raw_ip),
     };
+}
+
+pub fn populateIgnoreMap(p: *bpfz.Probe, conf: EgressConfig) !void {
+    const ignore_cidrs_map = libbpf.bpf_object__find_map_by_name(p.obj, IGNORE_MAP);
+    if (ignore_cidrs_map == null) {
+        return error.FailedToLoadMap;
+    }
+    const dummy: u8 = 1;
+
+    for (conf.ignore_cidrs) |*cidr| {
+        const rc = libbpf.bpf_map__update_elem(ignore_cidrs_map, cidr, @sizeOf(Cidr), &dummy, @sizeOf(u8), 0);
+        if (rc < 0) {
+            const err = std.os.linux.errno(rc);
+            log.err("Failed to insert cidr cleanly:{t} {d}", .{ err, rc });
+            return error.FailedToInsertIgnoreCIDR;
+        }
+    }
 }
 
 pub const EgressKey = extern struct {
