@@ -49,8 +49,14 @@ pub const EgressConfig = struct {
     enabled: bool = true,
 };
 
-pub fn parseConfig(arena: std.mem.Allocator, raw: std.json.Value) !EgressConfig {
-    const raw_cfg = try std.json.parseFromValueLeaky(RawEgressConfig, arena, raw, .{});
+pub fn parseConfig(arena: std.mem.Allocator, raw: ?std.json.Value) !EgressConfig {
+    if (raw == null) {
+        return EgressConfig{
+            .enabled = true,
+            .ignore_cidrs = &PRIVATE_CIDRS,
+        };
+    }
+    const raw_cfg = try std.json.parseFromValueLeaky(RawEgressConfig, arena, raw.?, .{});
 
     var cidrs_len = raw_cfg.ignore_cidrs.len;
     if (raw_cfg.ignore_private) {

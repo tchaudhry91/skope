@@ -21,8 +21,7 @@ pub fn main(init: std.process.Init) !void {
     defer stdout_writer.flush() catch {}; // Don't forget to flush!
     defer stderr_writer.flush() catch {};
 
-    var config_file: []const u8 = "/etc/argus.json";
-    var conf: argus.config.Config = undefined;
+    var config_file: ?[]const u8 = null;
 
     const user_args = args[1..];
     for (user_args, 0..) |arg, i| {
@@ -46,7 +45,10 @@ pub fn main(init: std.process.Init) !void {
         try printUsage(stderr_writer);
         return error.UnknownArgument;
     }
-    conf = try argus.config.parseConfig(io, arena, config_file);
+    const conf: argus.config.Config = if (config_file) |path|
+        try argus.config.parseConfig(io, arena, path)
+    else
+        .{};
 
     try argus.start(io, arena, conf);
 }

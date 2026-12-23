@@ -3,8 +3,8 @@ const Io = std.Io;
 const log = std.log.scoped(.Config);
 
 pub const Config = struct {
-    window_seconds: u32 = 30,
-    egress: std.json.Value,
+    window_seconds: u32 = 60,
+    egress: ?std.json.Value = null,
 };
 
 pub fn parseConfig(io: Io, arena: std.mem.Allocator, config_file: []const u8) !Config {
