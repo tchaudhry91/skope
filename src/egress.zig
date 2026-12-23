@@ -9,8 +9,29 @@ pub const EGRESS_MAP = "egress_map";
 pub const IGNORE_MAP = "ignore_cidrs_map";
 pub const MAX_KEYS = 16384;
 
+const PRIVATE_CIDR_STRS = [_][]const u8{
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "100.64.0.0/10",
+    "127.0.0.0/8",
+    "169.254.0.0/16",
+    "224.0.0.0/4",
+    "240.0.0.0/4",
+    "0.0.0.0/8",
+};
+
+const PRIVATE_CIDRS: [PRIVATE_CIDR_STRS.len]Cidr = blk: {
+    var out: [PRIVATE_CIDR_STRS.len]Cidr = undefined;
+    for (PRIVATE_CIDR_STRS, 0..) |s, i| {
+        out[i] = parseCidr(s) catch unreachable;
+    }
+    break :blk out;
+};
+
 const RawEgressConfig = struct {
     enabled: bool = true,
+    ignore_private: bool = true,
     ignore_cidrs: []const []const u8 = &.{},
 };
 
@@ -31,10 +52,19 @@ pub const EgressConfig = struct {
 pub fn parseConfig(arena: std.mem.Allocator, raw: std.json.Value) !EgressConfig {
     const raw_cfg = try std.json.parseFromValueLeaky(RawEgressConfig, arena, raw, .{});
 
-    const cidrs = try arena.alloc(Cidr, raw_cfg.ignore_cidrs.len);
+    var cidrs_len = raw_cfg.ignore_cidrs.len;
+    if (raw_cfg.ignore_private) {
+        cidrs_len += PRIVATE_CIDRS.len;
+    }
+
+    const cidrs = try arena.alloc(Cidr, cidrs_len);
 
     for (raw_cfg.ignore_cidrs, 0..) |cidr_str, i| {
         cidrs[i] = try parseCidr(cidr_str);
+    }
+
+    if (raw_cfg.ignore_private) {
+        @memcpy(cidrs[raw_cfg.ignore_cidrs.len..], &PRIVATE_CIDRS);
     }
 
     return EgressConfig{
@@ -210,12 +240,12 @@ test "parseConfig decodes valid json and defaults" {
     defer arena_state.deinit();
     const arena = arena_state.allocator();
 
-    // Explicit fields
+    // Explicit fields with ignore_private disabled
     {
         const raw = try std.json.parseFromSliceLeaky(
             std.json.Value,
             arena,
-            \\{"enabled": false, "ignore_cidrs": ["10.0.0.0/8", "169.254.169.254", "172.31.1.1/12"]}
+            \\{"enabled": false, "ignore_private": false, "ignore_cidrs": ["10.0.0.0/8", "169.254.169.254", "172.31.1.1/12"]}
         ,
             .{},
         );
@@ -227,12 +257,28 @@ test "parseConfig decodes valid json and defaults" {
         try testing.expectEqual(Cidr{ .prefix_len = 12, .ip = .{ 172, 16, 0, 0 } }, cfg.ignore_cidrs[2]);
     }
 
-    // Defaults when empty object
+    // User CIDRs + default ignore_private (true)
+    {
+        const raw = try std.json.parseFromSliceLeaky(
+            std.json.Value,
+            arena,
+            \\{"ignore_cidrs": ["1.1.1.0/24"]}
+        ,
+            .{},
+        );
+        const cfg = try parseConfig(arena, raw);
+        try testing.expectEqual(true, cfg.enabled);
+        try testing.expectEqual(@as(usize, 1 + PRIVATE_CIDRS.len), cfg.ignore_cidrs.len);
+        try testing.expectEqual(Cidr{ .prefix_len = 24, .ip = .{ 1, 1, 1, 0 } }, cfg.ignore_cidrs[0]);
+        try testing.expectEqualSlices(Cidr, &PRIVATE_CIDRS, cfg.ignore_cidrs[1..]);
+    }
+
+    // Defaults when empty object: enabled=true, ignore_private=true
     {
         const raw = try std.json.parseFromSliceLeaky(std.json.Value, arena, "{}", .{});
         const cfg = try parseConfig(arena, raw);
         try testing.expectEqual(true, cfg.enabled);
-        try testing.expectEqual(@as(usize, 0), cfg.ignore_cidrs.len);
+        try testing.expectEqualSlices(Cidr, &PRIVATE_CIDRS, cfg.ignore_cidrs);
     }
 }
 
