@@ -1,6 +1,12 @@
 #include <asm-generic/errno-base.h>
 #include <linux/bpf.h>
 #include <bpf/bpf_helpers.h>
+#include <bpf/bpf_endian.h>
+#include <linux/if_ether.h>
+#include <linux/ip.h>
+#include <linux/in.h>
+#include <linux/tcp.h>
+#include <linux/udp.h>
 
 char LICENSE[] SEC("license") = "GPL";
 
@@ -50,11 +56,53 @@ SEC("cgroup_skb/egress")
 int egress(struct __sk_buff *skb) {
 	struct egress_key key;
 	struct cidr_key ckey;
-	ckey.ip_be = skb->remote_ip4;
+
+	if (skb->protocol != bpf_htons(ETH_P_IP)) {
+		return 1; // return incase not ipv4 for now.
+	}
+
+	void *data = (void *)(long)skb->data;
+	void *data_end = (void *)(long)skb->data_end;
+
+	struct iphdr *iph = data;
+	if ((void *)(iph + 1) > data_end) {
+		return 1;
+	}
+
+	ckey.ip_be = iph->daddr;
 	ckey.prefix_len = 32;
 	// Check Ignore List
 	if (bpf_map_lookup_elem(&ignore_cidrs_map, &ckey) != NULL) {
 		return 1;
+	}
+
+	// Read L4 Header
+	if (iph->ihl < 5) {
+		return 1; // malformed packet
+	}
+	__u32 iph_len = (iph->ihl * 4);
+
+	void *l4 = (__u8 *)data + iph_len;
+
+	__u16 dest_port_be = 0;
+
+	switch (iph->protocol) {
+	case IPPROTO_TCP: {
+		struct tcphdr *tcph = l4;
+		if ((void *)(tcph + 1) <= data_end) {
+			dest_port_be = tcph->dest;
+		}
+		break;
+	}
+	case IPPROTO_UDP: {
+		struct udphdr *udph = l4;
+		if ((void *)(udph + 1) <= data_end) {
+			dest_port_be = udph->dest;
+		}
+		break;
+	}
+	default:
+		break;
 	}
 
 	__u64 len = skb->len;
@@ -63,8 +111,8 @@ int egress(struct __sk_buff *skb) {
 	}
 
 	key.cgroup_id = bpf_skb_cgroup_id(skb);
-	key.dst_ip_be = skb->remote_ip4;
-	key.dst_port_be = skb->remote_port >> 16;
+	key.dst_ip_be = iph->daddr;
+	key.dst_port_be = dest_port_be;
 	key.pad = 0;
 
 	struct egress_val *val = bpf_map_lookup_elem(&egress_map, &key);
