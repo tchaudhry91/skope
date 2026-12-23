@@ -214,6 +214,9 @@ test "parseCidr valid prefixes" {
 
 test "parseCidr masks non-zero host bits" {
     const testing = std.testing;
+    const prev_level = testing.log_level;
+    testing.log_level = .err;
+    defer testing.log_level = prev_level;
 
     // Whole-byte boundary
     try testing.expectEqual(Cidr{ .prefix_len = 8, .ip = .{ 10, 0, 0, 0 } }, try parseCidr("10.1.2.3/8"));
@@ -242,6 +245,9 @@ test "parseCidr rejects malformed input" {
 
 test "parseConfig decodes valid json and defaults" {
     const testing = std.testing;
+    const prev_level = testing.log_level;
+    testing.log_level = .err;
+    defer testing.log_level = prev_level;
     var arena_state = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena_state.deinit();
     const arena = arena_state.allocator();

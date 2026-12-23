@@ -4,6 +4,7 @@ const Io = std.Io;
 pub const config = @import("config.zig");
 pub const bpfz = @import("bpfz.zig");
 pub const egress = @import("egress.zig");
+pub const cgroup = @import("cgroup.zig");
 
 const egress_bpf_bytes = @embedFile("egress.bpf.o");
 
