@@ -1,10 +1,64 @@
 const std = @import("std");
+const Io = std.Io;
 
 pub const Identity = union(enum) {
     pod: [36]u8,
     host: []const u8,
     unknown: u64,
+
+    pub fn format(self: Identity, w: *Io.Writer) Io.Writer.Error!void {
+        switch (self) {
+            .pod => try w.print("pod={s}", .{self.pod}),
+            .host => try w.print("host={s}", .{self.host}),
+            .unknown => try w.print("unknown={d}", .{self.unknown}),
+        }
+    }
 };
+
+pub const CgroupMap = struct {
+    map: std.AutoHashMap(u64, Identity),
+
+    pub fn resolve(self: *const CgroupMap, id: u64) Identity {
+        return self.map.get(id) orelse .{ .unknown = id };
+    }
+};
+
+pub fn scan(io: Io, arena: std.mem.Allocator, root_path: []const u8) !CgroupMap {
+    var map = std.AutoHashMap(u64, Identity).init(arena);
+    const root_dir = try Io.Dir.openDirAbsolute(io, root_path, .{ .iterate = true });
+    defer root_dir.close(io);
+    const root_stat = try Io.Dir.stat(root_dir, io);
+    try map.put(root_stat.inode, .{ .host = "/" });
+
+    // Walk the children
+    var walker = try root_dir.walkSelectively(arena);
+    defer walker.deinit();
+
+    while (true) {
+        const entry = walker.next(io) catch |err| switch (err) {
+            error.OutOfMemory => return err,
+            else => continue,
+        } orelse break;
+        if (entry.kind != .directory) {
+            continue;
+        }
+        const st = entry.dir.statFile(io, entry.basename, .{ .follow_symlinks = false }) catch {
+            continue;
+        };
+        if (parsePodUid(entry.path)) |uid| {
+            try map.put(st.inode, .{ .pod = uid });
+        } else {
+            try map.put(st.inode, .{ .host = try arena.dupe(u8, entry.path) });
+        }
+        walker.enter(io, entry) catch |err| switch (err) {
+            error.OutOfMemory => return err,
+            else => continue,
+        };
+    }
+    return .{
+        .map = map,
+    };
+}
 
 pub fn parsePodUid(rel_path: []const u8) ?[36]u8 {
     var buffer: [36]u8 = undefined;
