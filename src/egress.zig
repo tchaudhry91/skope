@@ -41,7 +41,6 @@ pub const Monitor = struct {
         errdefer p.deinit() catch {};
         try populateIgnoreMap(&p, conf);
         try p.attach(io, EGRESS);
-
         return Monitor{
             .p = p,
         };
@@ -51,7 +50,7 @@ pub const Monitor = struct {
         return self.p.deinit();
     }
 
-    pub fn drainAndEmit(self: *Monitor, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, writer: *Io.Writer) !void {
+    pub fn emit(self: *Monitor, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, writer: *Io.Writer) !void {
         var sink: [MAX_KEYS]EgressEntry = undefined;
         const total = try drainEgressMap(&self.p, &sink);
         try emitEntries(sink[0..total], cgmap, ts, window_seconds, writer);
