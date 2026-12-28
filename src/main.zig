@@ -22,9 +22,12 @@ pub fn main(init: std.process.Init) !void {
     defer stderr_writer.flush() catch {};
 
     var config_file: ?[]const u8 = null;
+    var otlp_endpoint: ?[]const u8 = null;
 
     const user_args = args[1..];
-    for (user_args, 0..) |arg, i| {
+    var i: usize = 0;
+    while (i < user_args.len) : (i += 1) {
+        const arg = user_args[i];
         if (std.mem.eql(u8, arg, "--version")) {
             try printVersion(stdout_writer);
             return;
@@ -39,8 +42,18 @@ pub fn main(init: std.process.Init) !void {
                 try printUsage(stderr_writer);
                 return error.MissingConfigPath;
             }
-            config_file = user_args[i + 1];
-            break;
+            i += 1;
+            config_file = user_args[i];
+            continue;
+        }
+        if (std.mem.eql(u8, arg, "--otlp-endpoint")) {
+            if (i + 1 >= user_args.len) {
+                try printUsage(stderr_writer);
+                return error.MissingOTLPEndpoint;
+            }
+            i += 1;
+            otlp_endpoint = user_args[i];
+            continue;
         }
         try printUsage(stderr_writer);
         return error.UnknownArgument;
@@ -50,9 +63,8 @@ pub fn main(init: std.process.Init) !void {
     else
         .{};
 
-    var emitter: argus.emit.Emitter = .{
-        .stdout = stdout_writer,
-    };
+    var emitter: argus.emit.Emitter = if (otlp_endpoint) |url| .{ .otlp = .init(io, init.gpa, url) } else .{ .stdout = stdout_writer };
+    defer emitter.deinit();
 
     try argus.start(io, arena, conf, &emitter);
 }
@@ -69,9 +81,10 @@ pub fn printUsage(stdout: *std.Io.Writer) !void {
         \\  argus [options]
         \\
         \\Options:
-        \\  --help            Show this help and exit
-        \\  --version         Show version and exit
-        \\  --config <path>   Path to the config file
+        \\  --help                   Show this help and exit
+        \\  --version                Show version and exit
+        \\  --config <path>          Path to the config file
+        \\  --otlp-endpoint <url>    OTLP/HTTP logs endpoint (default: stdout JSON)
         \\
     );
 }
