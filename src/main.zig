@@ -66,7 +66,33 @@ pub fn main(init: std.process.Init) !void {
     var emitter: argus.emit.Emitter = if (otlp_endpoint) |url| .{ .otlp = .init(io, init.gpa, url) } else .{ .stdout = stdout_writer };
     defer emitter.deinit();
 
+    try printBanner(stderr_writer, config_file, conf, otlp_endpoint);
+
     try argus.start(io, arena, conf, &emitter);
+}
+
+fn printBanner(
+    stderr: *Io.Writer,
+    config_file: ?[]const u8,
+    conf: argus.config.Config,
+    otlp_endpoint: ?[]const u8,
+) Io.Writer.Error!void {
+    try stderr.writeAll(
+        \\
+        \\    .-""-.
+        \\   /  ()  \   argus
+        \\   \  --  /   eBPF monitors
+        \\    `-..-`
+        \\
+    );
+    try stderr.print("  config : {s}\n", .{config_file orelse "defaults"});
+    try stderr.print("  window : {d}s\n", .{conf.window_seconds});
+    if (otlp_endpoint) |url| {
+        try stderr.print("  sink   : otlp ({s})\n\n", .{url});
+    } else {
+        try stderr.writeAll("  sink   : stdout (json)\n\n");
+    }
+    try stderr.flush();
 }
 
 pub fn printVersion(stdout: *std.Io.Writer) !void {

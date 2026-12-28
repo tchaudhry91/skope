@@ -41,6 +41,7 @@ pub const Monitor = struct {
         errdefer p.deinit() catch {};
         try populateIgnoreMap(&p, conf);
         try p.attach(io, EGRESS);
+        log.info("egress monitor attached ({d} ignored CIDRs)", .{conf.ignore_cidrs.len});
         return Monitor{
             .p = p,
         };
@@ -50,10 +51,11 @@ pub const Monitor = struct {
         return self.p.deinit();
     }
 
-    pub fn emitRecords(self: *Monitor, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, emitter: *emit.Emitter) !void {
+    pub fn emitRecords(self: *Monitor, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, emitter: *emit.Emitter) !u32 {
         var sink: [MAX_KEYS]EgressEntry = undefined;
         const total = try drainEgressMap(&self.p, &sink);
         try emitEntries(sink[0..total], cgmap, ts, window_seconds, emitter);
+        return total;
     }
 };
 
