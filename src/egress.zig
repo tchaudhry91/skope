@@ -88,7 +88,6 @@ pub fn emitEntries(entries: []const EgressEntry, cgmap: *const cgroup.CgroupMap,
         };
         try emitter.emit(record);
     }
-    try emitter.flush();
 }
 
 const RawEgressConfig = struct {
