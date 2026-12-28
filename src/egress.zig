@@ -2,8 +2,12 @@ const libbpf = @import("libbpf");
 
 const bpfz = @import("bpfz.zig");
 const std = @import("std");
+const cgroup = @import("cgroup.zig");
+const emit = @import("emit.zig");
+const Io = std.Io;
 const log = std.log.scoped(.egress);
 
+const egress_bpf_bytes = @embedFile("egress.bpf.o");
 pub const EGRESS = "egress";
 pub const EGRESS_MAP = "egress_map";
 pub const IGNORE_MAP = "ignore_cidrs_map";
@@ -28,6 +32,65 @@ const PRIVATE_CIDRS: [PRIVATE_CIDR_STRS.len]Cidr = blk: {
     }
     break :blk out;
 };
+
+pub const Monitor = struct {
+    p: bpfz.Probe,
+
+    pub fn init(io: Io, conf: EgressConfig) !Monitor {
+        var p = try bpfz.load(egress_bpf_bytes);
+        errdefer p.deinit() catch {};
+        try populateIgnoreMap(&p, conf);
+        try p.attach(io, EGRESS);
+
+        return Monitor{
+            .p = p,
+        };
+    }
+
+    pub fn deinit(self: *Monitor) !void {
+        return self.p.deinit();
+    }
+
+    pub fn drainAndEmit(self: *Monitor, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, writer: *Io.Writer) !void {
+        var sink: [MAX_KEYS]EgressEntry = undefined;
+        const total = try drainEgressMap(&self.p, &sink);
+        try emitEntries(sink[0..total], cgmap, ts, window_seconds, writer);
+    }
+};
+
+pub fn emitEntries(entries: []const EgressEntry, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, writer: *Io.Writer) !void {
+    for (entries) |entry| {
+        const ip: [4]u8 = @bitCast(entry.key.dst_ip_be);
+        var ip_buf: [15]u8 = undefined;
+        const ip_str = std.fmt.bufPrint(&ip_buf, "{d}.{d}.{d}.{d}", .{
+            ip[0], ip[1], ip[2], ip[3],
+        }) catch unreachable;
+        const port = std.mem.bigToNative(u16, entry.key.dst_port_be);
+        const resolved_cg = cgmap.resolve(entry.key.cgroup_id);
+        const id_attr: emit.Attr = switch (resolved_cg) {
+            .host => |path| .{ .key = "host.cgroup", .value = .{ .string = path } },
+            .pod => |*uid| .{ .key = "k8s.pod.uid", .value = .{ .string = uid } },
+            .unknown => |id| .{ .key = "cgroup.id", .value = .{ .uint = id } },
+        };
+
+        const attrs = [_]emit.Attr{
+            id_attr,
+            .{ .key = "network.direction", .value = .{ .string = "egress" } },
+            .{ .key = "window_seconds", .value = .{ .uint = window_seconds } },
+            .{ .key = "destination.ip", .value = .{ .string = ip_str } },
+            .{ .key = "destination.port", .value = .{ .uint = port } },
+            .{ .key = "source.bytes", .value = .{ .uint = entry.val.bytes } },
+        };
+
+        const record: emit.Record = .{
+            .scope = "egress",
+            .ts = ts,
+            .attrs = &attrs,
+        };
+        try emit.writeStdout(writer, record);
+    }
+    try writer.flush();
+}
 
 const RawEgressConfig = struct {
     enabled: bool = true,

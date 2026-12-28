@@ -5,6 +5,7 @@ pub const config = @import("config.zig");
 pub const bpfz = @import("bpfz.zig");
 pub const egress = @import("egress.zig");
 pub const cgroup = @import("cgroup.zig");
+pub const emit = @import("emit.zig");
 
 const egress_bpf_bytes = @embedFile("egress.bpf.o");
 
