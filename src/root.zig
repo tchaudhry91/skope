@@ -7,7 +7,7 @@ pub const egress = @import("egress.zig");
 pub const cgroup = @import("cgroup.zig");
 pub const emit = @import("emit.zig");
 
-pub fn start(io: Io, arena: std.mem.Allocator, conf: config.Config, stdout_writer: *Io.Writer) !void {
+pub fn start(io: Io, arena: std.mem.Allocator, conf: config.Config, emitter: *emit.Emitter) !void {
     // Parse Sub Configs
     var egress_monitor: ?egress.Monitor = null;
     const egress_conf = try egress.parseConfig(arena, conf.egress);
@@ -28,8 +28,9 @@ pub fn start(io: Io, arena: std.mem.Allocator, conf: config.Config, stdout_write
 
         // Run Egress Monitor
         if (egress_monitor) |*m| {
-            try m.emit(&cgmap, ts, window_seconds, stdout_writer);
+            try m.emitRecords(&cgmap, ts, window_seconds, emitter);
         }
+        try emitter.flush();
     }
 }
 

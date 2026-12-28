@@ -50,7 +50,11 @@ pub fn main(init: std.process.Init) !void {
     else
         .{};
 
-    try argus.start(io, arena, conf, stdout_writer);
+    var emitter: argus.emit.Emitter = .{
+        .stdout = stdout_writer,
+    };
+
+    try argus.start(io, arena, conf, &emitter);
 }
 
 pub fn printVersion(stdout: *std.Io.Writer) !void {

@@ -19,6 +19,22 @@ pub const Record = struct {
     attrs: []const Attr,
 };
 
+pub const Emitter = union(enum) {
+    stdout: *Io.Writer,
+
+    pub fn emit(self: *Emitter, record: Record) !void {
+        switch (self.*) {
+            .stdout => |w| try writeStdout(w, record),
+        }
+    }
+
+    pub fn flush(self: *Emitter) !void {
+        switch (self.*) {
+            .stdout => |w| try w.flush(),
+        }
+    }
+};
+
 pub fn writeStdout(writer: *Io.Writer, record: Record) Io.Writer.Error!void {
     var jw: std.json.Stringify = .{ .writer = writer };
     try jw.beginObject();

@@ -50,14 +50,14 @@ pub const Monitor = struct {
         return self.p.deinit();
     }
 
-    pub fn emit(self: *Monitor, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, writer: *Io.Writer) !void {
+    pub fn emitRecords(self: *Monitor, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, emitter: *emit.Emitter) !void {
         var sink: [MAX_KEYS]EgressEntry = undefined;
         const total = try drainEgressMap(&self.p, &sink);
-        try emitEntries(sink[0..total], cgmap, ts, window_seconds, writer);
+        try emitEntries(sink[0..total], cgmap, ts, window_seconds, emitter);
     }
 };
 
-pub fn emitEntries(entries: []const EgressEntry, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, writer: *Io.Writer) !void {
+pub fn emitEntries(entries: []const EgressEntry, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, emitter: *emit.Emitter) !void {
     for (entries) |entry| {
         const ip: [4]u8 = @bitCast(entry.key.dst_ip_be);
         var ip_buf: [15]u8 = undefined;
@@ -86,9 +86,9 @@ pub fn emitEntries(entries: []const EgressEntry, cgmap: *const cgroup.CgroupMap,
             .ts = ts,
             .attrs = &attrs,
         };
-        try emit.writeStdout(writer, record);
+        try emitter.emit(record);
     }
-    try writer.flush();
+    try emitter.flush();
 }
 
 const RawEgressConfig = struct {
