@@ -2,7 +2,8 @@ zig-out/
 .zig-cache/
 *.o
 
-# Working design notes and session logs are kept out of the repository until
-# they are generalised for publication.
+# Working design notes, session logs, and personal agent instructions are kept
+# out of the repository.
 *-DESIGN.md
 *-LOG.md
+AGENTS.md

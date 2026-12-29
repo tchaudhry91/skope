@@ -157,3 +157,10 @@ DaemonSet manifests are intentionally kept outside this repository. At runtime, 
 - **Approximate volume, not billing-grade accounting:** drain-and-reset races slightly with in-flight packets at window boundaries, restarts lose at most the current window, and `egress_map` caps at `4,096` active `(container, dst_ip, dst_port)` keys per window.
 - **Identity without API calls:** emits durable `k8s.pod.uid` (and `host.cgroup` for non-pod host processes). Pod names, namespaces, labels, and org-specific attribution belong downstream in your collector or query layer.
 - **Current scope (v0):** IPv4 TCP/UDP egress. Additional monitors (DNS correlation, IPv6) will plug into the same monitor seam without changing the core runtime.
+
+---
+
+## License
+
+- Userspace code, tooling, and documentation: **MIT** ([LICENSE](LICENSE))
+- eBPF kernel programs under `bpf/`: **GPL-2.0** ([bpf/LICENSE](bpf/LICENSE))
