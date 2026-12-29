@@ -48,12 +48,12 @@ pub const Monitor = struct {
     }
 
     pub fn deinit(self: *Monitor) !void {
-        return self.p.deinit();
+        try self.p.deinit();
     }
 
-    pub fn emitRecords(self: *Monitor, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, emitter: *emit.Emitter) !u32 {
-        var sink: [MAX_KEYS]EgressEntry = undefined;
-        const total = try drainEgressMap(&self.p, &sink);
+    pub fn emitRecords(self: *Monitor, arena: std.mem.Allocator, cgmap: *const cgroup.CgroupMap, ts: Io.Timestamp, window_seconds: u32, emitter: *emit.Emitter) !u32 {
+        const sink = try arena.create([MAX_KEYS]EgressEntry);
+        const total = try drainEgressMap(&self.p, sink);
         try emitEntries(sink[0..total], cgmap, ts, window_seconds, emitter);
         return total;
     }

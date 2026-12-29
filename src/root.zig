@@ -31,7 +31,7 @@ pub fn start(io: Io, arena: std.mem.Allocator, conf: config.Config, emitter: *em
         // Run Egress Monitor
         var egress_count: u32 = 0;
         if (egress_monitor) |*m| {
-            egress_count = try m.emitRecords(&cgmap, ts, window_seconds, emitter);
+            egress_count = try m.emitRecords(window_arena.allocator(), &cgmap, ts, window_seconds, emitter);
         }
         try emitter.flush();
         log.info("window flushed: egress={d} cgroups={d}", .{ egress_count, cgmap.map.count() });
