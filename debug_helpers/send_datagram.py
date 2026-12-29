@@ -19,9 +19,6 @@ def main():
 
     payload = args.payload.encode()
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-        # __sk_buff.remote_ip4/remote_port come from the socket's connected
-        # peer. sendto() on an unconnected socket leaves them zero, and the
-        # probe keys the packet as 0.0.0.0:0.
         s.connect((args.ip, args.port))
         s.send(payload)
 

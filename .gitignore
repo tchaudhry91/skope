@@ -2,6 +2,7 @@ zig-out/
 .zig-cache/
 *.o
 
-# Working design notes are kept out of the repository until they are
-# generalised for publication.
+# Working design notes and session logs are kept out of the repository until
+# they are generalised for publication.
 argus-DESIGN.md
+argus-LOG.md
