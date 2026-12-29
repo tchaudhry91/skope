@@ -11,7 +11,7 @@ const egress_bpf_bytes = @embedFile("egress.bpf.o");
 pub const EGRESS = "egress";
 pub const EGRESS_MAP = "egress_map";
 pub const IGNORE_MAP = "ignore_cidrs_map";
-pub const MAX_KEYS = 16384;
+pub const MAX_KEYS = 4096;
 
 const PRIVATE_CIDR_STRS = [_][]const u8{
     "10.0.0.0/8",

@@ -30,7 +30,7 @@ _Static_assert(sizeof(struct egress_val) == 8,
 
 struct {
 	__uint(type, BPF_MAP_TYPE_HASH);
-	__uint(max_entries, 16384);
+	__uint(max_entries, 4096);
 	__uint(map_flags, BPF_F_NO_PREALLOC);
 	__type(key, struct egress_key);
 	__type(value, struct egress_val);
