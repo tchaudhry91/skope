@@ -107,12 +107,14 @@ pub const OtlpEmitter = struct {
     client: std.http.Client,
     endpoint: []const u8,
     batch: OtlpBatch,
+    timeout: Io.Duration,
 
     pub fn init(io: Io, allocator: std.mem.Allocator, endpoint: []const u8) OtlpEmitter {
         return .{
             .client = .{ .allocator = allocator, .io = io },
             .endpoint = endpoint,
             .batch = OtlpBatch.init(allocator),
+            .timeout = .fromSeconds(5),
         };
     }
 
@@ -128,18 +130,48 @@ pub const OtlpEmitter = struct {
     pub fn flush(self: *OtlpEmitter) !void {
         defer self.batch.reset();
         const body = try self.batch.finish() orelse return;
-        const res = self.client.fetch(.{
-            .location = .{ .url = self.endpoint },
-            .method = .POST,
-            .payload = body,
-            .headers = .{ .content_type = .{ .override = "application/json" } },
-        }) catch |err| {
-            log.err("error while POST on OTLP endpoint {s}: Got {t}", .{ self.endpoint, err });
-            return;
+        const io = self.client.io;
+
+        const Outcome = union(enum) {
+            fetch: std.http.Client.FetchError!std.http.Client.FetchResult,
+            deadline: Io.Cancelable!void,
         };
 
-        if (res.status.class() != .success) {
-            log.err("error while POST on OTLP endpoint {s}: Got {d}", .{ self.endpoint, @backingInt(res.status) });
+        var buf: [2]Outcome = undefined;
+        var sel = Io.Select(Outcome).init(io, &buf);
+
+        defer sel.cancelDiscard();
+
+        try sel.concurrent(.fetch, std.http.Client.fetch, .{
+            &self.client,
+            .{
+                .location = .{ .url = self.endpoint },
+                .method = .POST,
+                .payload = body,
+                .headers = .{ .content_type = .{ .override = "application/json" } },
+            },
+        });
+
+        try sel.concurrent(.deadline, Io.sleep, .{
+            io,
+            self.timeout,
+            .awake,
+        });
+
+        switch (try sel.await()) {
+            .fetch => |fetch_res| {
+                const res = fetch_res catch |err| {
+                    log.err("error while POST on OTLP endpoint {s}: Got {t}", .{ self.endpoint, err });
+                    return;
+                };
+                if (res.status.class() != .success) {
+                    log.err("error while POST on OTLP endpoint {s}: Got {d}", .{ self.endpoint, @backingInt(res.status) });
+                }
+            },
+            .deadline => |sleep_res| {
+                sleep_res catch return;
+                log.err("OTLP POST timeout to endpoint:{s}", .{self.endpoint});
+            },
         }
     }
 };
