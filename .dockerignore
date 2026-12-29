@@ -1,0 +1,9 @@
+.git
+.zig-cache
+zig-out
+*.o
+argus-DESIGN.md
+argus-LOG.md
+debug_helpers
+README.md
+AGENTS.md

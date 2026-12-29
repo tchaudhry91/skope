@@ -20,6 +20,8 @@ pub fn build(b: *std.Build) void {
 
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+    const is_static = b.option(bool, "static", "Build a statically linked binary") orelse false;
+    const version = detectVersion(b);
 
     const libbpf_c = b.addTranslateC(.{
         .root_source_file = b.path("src/libbpf_c.h"),
@@ -27,9 +29,21 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .link_libc = true,
     });
-    libbpf_c.linkSystemLibrary("bpf", .{});
+    if (!is_static) {
+        libbpf_c.linkSystemLibrary("bpf", .{});
+    }
 
     const libbpf_module = libbpf_c.createModule();
+    if (is_static) {
+        for ([_][]const u8{
+            "/usr/lib/libbpf.a",
+            "/usr/lib/libelf.a",
+            "/usr/lib/libzstd.a",
+            "/usr/lib/libz.a",
+        }) |path| {
+            libbpf_module.addObjectFile(.{ .cwd_relative = path });
+        }
+    }
 
     const mod = b.addModule("argus", .{
         .root_source_file = b.path("src/root.zig"),
@@ -38,17 +52,23 @@ pub fn build(b: *std.Build) void {
     mod.addAnonymousImport("egress.bpf.o", .{ .root_source_file = egress_bpf_obj });
     mod.addImport("libbpf", libbpf_module);
 
+    const build_options = b.addOptions();
+    build_options.addOption([]const u8, "version", version);
+
     const exe = b.addExecutable(.{
         .name = "argus",
+        .linkage = if (is_static) .static else null,
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
             .target = target,
             .optimize = optimize,
+            .strip = if (optimize != .debug) true else null,
             .imports = &.{
                 .{ .name = "argus", .module = mod },
             },
         }),
     });
+    exe.root_module.addOptions("build_options", build_options);
 
     b.installArtifact(exe);
 
@@ -71,4 +91,15 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run tests");
     test_step.dependOn(&run_mod_tests.step);
     test_step.dependOn(&run_exe_tests.step);
+}
+
+fn detectVersion(b: *std.Build) []const u8 {
+    if (b.option([]const u8, "version", "Version string (defaults to git describe / dev)")) |v| {
+        if (v.len > 0) return v;
+    }
+    var exit_code: u8 = 0;
+    const out = b.runAllowFail(&.{ "git", "describe", "--tags", "--always", "--dirty" }, &exit_code, .ignore) catch {
+        return "dev";
+    };
+    return std.mem.trimEnd(u8, out, "\r\n");
 }

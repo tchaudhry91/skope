@@ -2,6 +2,7 @@ const std = @import("std");
 const Io = std.Io;
 
 const argus = @import("argus");
+const build_options = @import("build_options");
 
 pub fn main(init: std.process.Init) !void {
     const arena: std.mem.Allocator = init.arena.allocator();
@@ -96,7 +97,7 @@ fn printBanner(
 }
 
 pub fn printVersion(stdout: *std.Io.Writer) !void {
-    _ = try stdout.write("v-development\n");
+    try stdout.print("{s}\n", .{build_options.version});
 }
 
 pub fn printUsage(stdout: *std.Io.Writer) !void {
