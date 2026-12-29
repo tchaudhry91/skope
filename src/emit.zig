@@ -108,6 +108,8 @@ pub const OtlpEmitter = struct {
     endpoint: []const u8,
     batch: OtlpBatch,
     timeout: Io.Duration,
+    batch_size_bytes: u64 = 64 * 1024, // 64kB chunks
+    window_failed: bool = false,
 
     pub fn init(io: Io, allocator: std.mem.Allocator, endpoint: []const u8) OtlpEmitter {
         return .{
@@ -124,10 +126,25 @@ pub const OtlpEmitter = struct {
     }
 
     pub fn emit(self: *OtlpEmitter, record: Record) !void {
+        if (self.window_failed) {
+            return;
+        }
         try self.batch.add(record);
+        if (self.batch.buf.written().len > self.batch_size_bytes) {
+            // send this one out
+            try self.sendBatch();
+        }
     }
 
     pub fn flush(self: *OtlpEmitter) !void {
+        defer self.window_failed = false;
+        if (self.window_failed) {
+            return;
+        }
+        try self.sendBatch();
+    }
+
+    fn sendBatch(self: *OtlpEmitter) !void {
         defer self.batch.reset();
         const body = try self.batch.finish() orelse return;
         const io = self.client.io;
@@ -162,13 +179,16 @@ pub const OtlpEmitter = struct {
             .fetch => |fetch_res| {
                 const res = fetch_res catch |err| {
                     log.err("error while POST on OTLP endpoint {s}: Got {t}", .{ self.endpoint, err });
+                    self.window_failed = true;
                     return;
                 };
                 if (res.status.class() != .success) {
+                    self.window_failed = true;
                     log.err("error while POST on OTLP endpoint {s}: Got {d}", .{ self.endpoint, @backingInt(res.status) });
                 }
             },
             .deadline => |sleep_res| {
+                self.window_failed = true;
                 sleep_res catch return;
                 log.err("OTLP POST timeout to endpoint:{s}", .{self.endpoint});
             },
