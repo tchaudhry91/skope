@@ -45,7 +45,7 @@ pub fn build(b: *std.Build) void {
         }
     }
 
-    const mod = b.addModule("argus", .{
+    const mod = b.addModule("skope", .{
         .root_source_file = b.path("src/root.zig"),
         .target = target,
     });
@@ -56,7 +56,7 @@ pub fn build(b: *std.Build) void {
     build_options.addOption([]const u8, "version", version);
 
     const exe = b.addExecutable(.{
-        .name = "argus",
+        .name = "skoped",
         .linkage = if (is_static) .static else null,
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
@@ -64,7 +64,7 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
             .strip = if (optimize != .debug) true else null,
             .imports = &.{
-                .{ .name = "argus", .module = mod },
+                .{ .name = "skope", .module = mod },
             },
         }),
     });

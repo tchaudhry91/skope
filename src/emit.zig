@@ -192,7 +192,7 @@ fn openEnvelope(jw: *std.json.Stringify) Io.Writer.Error!void {
     try jw.objectField("value");          //             "value":
     try jw.beginObject();                 //             {
     try jw.objectField("stringValue");    //               "stringValue":
-    try jw.write("argus");                //                 "argus"
+    try jw.write("skope");                //                 "skope"
     try jw.endObject();                   //             }
     try jw.endObject();                   //           }
     try jw.endArray();                    //         ]
@@ -346,7 +346,7 @@ test "OtlpBatch" {
 
     const body1 = (try batch.finish()).?;
     const expected1 =
-        "{\"resourceLogs\":[{\"resource\":{\"attributes\":[{\"key\":\"service.name\",\"value\":{\"stringValue\":\"argus\"}}]},\"scopeLogs\":[" ++
+        "{\"resourceLogs\":[{\"resource\":{\"attributes\":[{\"key\":\"service.name\",\"value\":{\"stringValue\":\"skope\"}}]},\"scopeLogs\":[" ++
         "{\"scope\":{\"name\":\"egress\"},\"logRecords\":[" ++
         "{\"timeUnixNano\":\"1700000000000000000\",\"attributes\":[{\"key\":\"destination.ip\",\"value\":{\"stringValue\":\"1.1.1.1\"}}]}," ++
         "{\"timeUnixNano\":\"1700000000000000000\",\"attributes\":[{\"key\":\"destination.ip\",\"value\":{\"stringValue\":\"8.8.8.8\"}}]}" ++
@@ -364,7 +364,7 @@ test "OtlpBatch" {
     try batch.add(.{ .ts = ts2, .scope = "egress", .attrs = &a1 });
     const body2 = (try batch.finish()).?;
     const expected2 =
-        "{\"resourceLogs\":[{\"resource\":{\"attributes\":[{\"key\":\"service.name\",\"value\":{\"stringValue\":\"argus\"}}]},\"scopeLogs\":[" ++
+        "{\"resourceLogs\":[{\"resource\":{\"attributes\":[{\"key\":\"service.name\",\"value\":{\"stringValue\":\"skope\"}}]},\"scopeLogs\":[" ++
         "{\"scope\":{\"name\":\"egress\"},\"logRecords\":[" ++
         "{\"timeUnixNano\":\"1700000001000000000\",\"attributes\":[{\"key\":\"destination.ip\",\"value\":{\"stringValue\":\"1.1.1.1\"}}]}" ++
         "]}" ++

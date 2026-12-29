@@ -29,5 +29,5 @@ ARG VERSION=dev
 RUN zig build -Dstatic=true -Doptimize=ReleaseSafe -Dversion="${VERSION}"
 
 FROM scratch
-COPY --from=builder /src/zig-out/bin/argus /argus
-ENTRYPOINT ["/argus"]
+COPY --from=builder /src/zig-out/bin/skoped /skoped
+ENTRYPOINT ["/skoped"]

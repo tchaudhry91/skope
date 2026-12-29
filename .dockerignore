@@ -2,8 +2,8 @@
 .zig-cache
 zig-out
 *.o
-argus-DESIGN.md
-argus-LOG.md
+*-DESIGN.md
+*-LOG.md
 debug_helpers
 README.md
 AGENTS.md

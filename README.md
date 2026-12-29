@@ -1,4 +1,4 @@
-# argus
+# skope
 
 Per-pod internet egress observability for Kubernetes, via eBPF.
 

@@ -1,7 +1,7 @@
 const std = @import("std");
 const Io = std.Io;
 
-const argus = @import("argus");
+const skope = @import("skope");
 const build_options = @import("build_options");
 
 pub fn main(init: std.process.Init) !void {
@@ -59,31 +59,31 @@ pub fn main(init: std.process.Init) !void {
         try printUsage(stderr_writer);
         return error.UnknownArgument;
     }
-    const conf: argus.config.Config = if (config_file) |path|
-        try argus.config.parseConfig(io, arena, path)
+    const conf: skope.config.Config = if (config_file) |path|
+        try skope.config.parseConfig(io, arena, path)
     else
         .{};
 
-    var emitter: argus.emit.Emitter = if (otlp_endpoint) |url| .{ .otlp = .init(io, init.gpa, url) } else .{ .stdout = stdout_writer };
+    var emitter: skope.emit.Emitter = if (otlp_endpoint) |url| .{ .otlp = .init(io, init.gpa, url) } else .{ .stdout = stdout_writer };
     defer emitter.deinit();
 
     try printBanner(stderr_writer, config_file, conf, otlp_endpoint);
 
-    try argus.start(io, arena, conf, &emitter);
+    try skope.start(io, arena, conf, &emitter);
 }
 
 fn printBanner(
     stderr: *Io.Writer,
     config_file: ?[]const u8,
-    conf: argus.config.Config,
+    conf: skope.config.Config,
     otlp_endpoint: ?[]const u8,
 ) Io.Writer.Error!void {
     try stderr.writeAll(
         \\
-        \\    .-""-.
-        \\   /  ()  \   argus
-        \\   \  --  /   eBPF monitors
-        \\    `-..-`
+        \\    |_|_|
+        \\    \ o /   skoped
+        \\     | |    eBPF monitors
+        \\    /___\
         \\
     );
     try stderr.print("  config : {s}\n", .{config_file orelse "defaults"});
@@ -102,10 +102,10 @@ pub fn printVersion(stdout: *std.Io.Writer) !void {
 
 pub fn printUsage(stdout: *std.Io.Writer) !void {
     _ = try stdout.write(
-        \\argus — per-pod internet egress observability
+        \\skoped — per-pod internet egress observability
         \\
         \\Usage:
-        \\  argus [options]
+        \\  skoped [options]
         \\
         \\Options:
         \\  --help                   Show this help and exit

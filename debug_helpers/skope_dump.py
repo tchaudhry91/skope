@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Decode argus egress_map keys into dotted-quad IPs.
+"""Decode skope egress_map keys into dotted-quad IPs.
 
 Reads the raw key bytes from `bpftool -j map dump`, so it verifies the
 struct layout rather than trusting bpftool's BTF pretty-printer.
 
-Usage:  python3 argus_dump.py [map_id]
+Usage:  python3 skope_dump.py [map_id]
 
 If map_id is omitted, find the map named "egress_map" via bpftool.
 """

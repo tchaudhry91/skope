@@ -48,13 +48,13 @@ explaining kernel or BPF concepts:
 
 ## Read the design doc first
 
-**`argus-DESIGN.md` is required reading before substantive work.** It is
+**`skope-DESIGN.md` is required reading before substantive work.** It is
 deliberately **gitignored** — it is a working document, kept local until
 generalised for publication — so it will not show up in the repo clone. If it is
 missing, ask for it rather than proceeding from `README.md` alone, which is only
 a one-liner.
 
-`argus-DESIGN.md` is the source of truth for *why*. It also holds
+`skope-DESIGN.md` is the source of truth for *why*. It also holds
 deployment-specific and environment-specific verification notes that are
 deliberately kept out of tracked files. **Update it as decisions are made.**
 
@@ -85,7 +85,7 @@ These came from the design conversation and are easy to violate by accident:
   disturbing existing ones.
 - **Never block or drop traffic.** Capture must be observational. A `cgroup_skb`
   program's return value decides a packet's fate, which is a different risk class
-  from a tracepoint — see the blast-radius note in `argus-DESIGN.md`.
+  from a tracepoint — see the blast-radius note in `skope-DESIGN.md`.
 - **No enforcement.** Read-only, always.
 - **No organisation-specific knowledge in the code.** The tool must not hardcode
   any particular company's labels, naming or conventions. Deployment-specific

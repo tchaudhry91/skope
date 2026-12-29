@@ -1,7 +1,7 @@
 .{
-    .name = .argus,
+    .name = .skope,
     .version = "0.0.0",
-    .fingerprint = 0x759ab1670a9aa5f2, // Changing this has security and trust implications.
+    .fingerprint = 0xc51b7d3ceacad3e3, // Changing this has security and trust implications.
     .minimum_zig_version = "0.17.1",
     .dependencies = .{},
     .paths = .{

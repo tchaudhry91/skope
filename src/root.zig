@@ -1,6 +1,6 @@
 const std = @import("std");
 const Io = std.Io;
-const log = std.log.scoped(.argus);
+const log = std.log.scoped(.skope);
 pub const config = @import("config.zig");
 pub const bpfz = @import("bpfz.zig");
 pub const egress = @import("egress.zig");
