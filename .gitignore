@@ -2,6 +2,8 @@ zig-out/
 .zig-cache/
 *.o
 
+benchmarks/
+
 # Working design notes, session logs, and personal agent instructions are kept
 # out of the repository.
 *-DESIGN.md
