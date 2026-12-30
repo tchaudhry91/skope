@@ -44,7 +44,7 @@ RUN zig fmt --check build.zig build.zig.zon src && \
 
 FROM toolchain AS builder
 ARG VERSION=dev
-RUN set -- -Dstatic=true -Doptimize=ReleaseSafe -Dversion="${VERSION}" && \
+RUN set -- -Dstatic=true -Doptimize=ReleaseSafe -Dcpu=baseline -Dversion="${VERSION}" && \
     if [ -f /usr/lib/libgcc.a ]; then \
         set -- "$@" -Dlibgcc=/usr/lib/libgcc.a; \
     fi && \

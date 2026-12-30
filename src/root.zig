@@ -22,7 +22,7 @@ pub fn start(io: Io, arena: std.mem.Allocator, conf: config.Config, emitter: *em
     defer window_arena.deinit();
 
     while (true) {
-        defer _ = window_arena.reset(.retain_capacity);
+        defer _ = window_arena.reset(.{ .retain_with_limit = 1024 * 1024 });
         try io.sleep(.fromSeconds(conf.window_seconds), .awake);
         const cgmap = try cgroup.scan(io, window_arena.allocator(), "/sys/fs/cgroup/");
         const ts = Io.Timestamp.now(io, .real);
