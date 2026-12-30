@@ -1,5 +1,7 @@
 # skope
 
+[![CI & Container Image](https://github.com/tchaudhry91/skope/actions/workflows/ci.yml/badge.svg)](https://github.com/tchaudhry91/skope/actions/workflows/ci.yml)
+
 ```text
     |_|_|
     \ o /   skoped
@@ -105,6 +107,9 @@ zig build -Doptimize=ReleaseSafe
 
 # Static musl FROM scratch container image (~2.3 MB)
 docker build -t skope:dev .
+
+# Or pull a pre-built multi-arch (linux/amd64, linux/arm64) image from GHCR
+docker pull ghcr.io/tchaudhry91/skope:main
 ```
 
 ### CLI usage
