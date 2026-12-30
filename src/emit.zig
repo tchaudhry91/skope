@@ -113,7 +113,11 @@ pub const OtlpEmitter = struct {
 
     pub fn init(io: Io, allocator: std.mem.Allocator, endpoint: []const u8) OtlpEmitter {
         return .{
-            .client = .{ .allocator = allocator, .io = io },
+            .client = .{
+                .allocator = allocator,
+                .io = io,
+                .connection_pool = .{ .free_size = 0 },
+            },
             .endpoint = endpoint,
             .batch = OtlpBatch.init(allocator),
             .timeout = .fromSeconds(5),
@@ -165,6 +169,7 @@ pub const OtlpEmitter = struct {
                 .location = .{ .url = self.endpoint },
                 .method = .POST,
                 .payload = body,
+                .keep_alive = false,
                 .headers = .{ .content_type = .{ .override = "application/json" } },
             },
         });
