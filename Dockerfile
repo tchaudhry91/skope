@@ -12,7 +12,11 @@ RUN apk add --no-cache \
     zlib-static \
     zstd-static \
     linux-headers && \
-    if [ "$(uname -m)" = "aarch64" ]; then apk add --no-cache gcc; fi
+    if [ "$(uname -m)" = "aarch64" ]; then \
+        apk add --no-cache --virtual .gcc-tmp gcc && \
+        cp "$(gcc -print-libgcc-file-name)" /usr/lib/libgcc.a && \
+        apk del .gcc-tmp; \
+    fi
 
 RUN ARCH=$(uname -m) && \
     case "$ARCH" in \
@@ -41,8 +45,8 @@ RUN zig fmt --check build.zig build.zig.zon src && \
 FROM toolchain AS builder
 ARG VERSION=dev
 RUN set -- -Dstatic=true -Doptimize=ReleaseSafe -Dversion="${VERSION}" && \
-    if [ "$(uname -m)" = "aarch64" ]; then \
-        set -- "$@" "-Dlibgcc=$(gcc -print-libgcc-file-name)"; \
+    if [ -f /usr/lib/libgcc.a ]; then \
+        set -- "$@" -Dlibgcc=/usr/lib/libgcc.a; \
     fi && \
     zig build "$@"
 
