@@ -11,7 +11,8 @@ RUN apk add --no-cache \
     zlib-dev \
     zlib-static \
     zstd-static \
-    linux-headers
+    linux-headers && \
+    if [ "$(uname -m)" = "aarch64" ]; then apk add --no-cache gcc; fi
 
 RUN ARCH=$(uname -m) && \
     case "$ARCH" in \
@@ -39,7 +40,11 @@ RUN zig fmt --check build.zig build.zig.zon src && \
 
 FROM toolchain AS builder
 ARG VERSION=dev
-RUN zig build -Dstatic=true -Doptimize=ReleaseSafe -Dversion="${VERSION}"
+RUN set -- -Dstatic=true -Doptimize=ReleaseSafe -Dversion="${VERSION}" && \
+    if [ "$(uname -m)" = "aarch64" ]; then \
+        set -- "$@" "-Dlibgcc=$(gcc -print-libgcc-file-name)"; \
+    fi && \
+    zig build "$@"
 
 FROM scratch
 COPY --from=builder /src/zig-out/bin/skoped /skoped

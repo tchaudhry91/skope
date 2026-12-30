@@ -43,6 +43,9 @@ pub fn build(b: *std.Build) void {
         }) |path| {
             libbpf_module.addObjectFile(.{ .cwd_relative = path });
         }
+        if (b.option([]const u8, "libgcc", "Path to libgcc.a")) |libgcc| {
+            libbpf_module.addObjectFile(.{ .cwd_relative = libgcc });
+        }
     }
 
     const mod = b.addModule("skope", .{
