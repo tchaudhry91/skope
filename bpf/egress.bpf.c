@@ -87,23 +87,27 @@ int egress(struct __sk_buff *skb) {
 
 	__u16 dest_port_be = 0;
 
-	switch (iph->protocol) {
-	case IPPROTO_TCP: {
-		struct tcphdr *tcph = l4;
-		if ((void *)(tcph + 1) <= data_end) {
-			dest_port_be = tcph->dest;
+	// Non-initial IPv4 fragments carry no L4 header; keep port 0 rather than
+	// reading payload bytes as a destination port.
+	if ((iph->frag_off & bpf_htons(0x1fff)) == 0) {
+		switch (iph->protocol) {
+		case IPPROTO_TCP: {
+			struct tcphdr *tcph = l4;
+			if ((void *)(tcph + 1) <= data_end) {
+				dest_port_be = tcph->dest;
+			}
+			break;
 		}
-		break;
-	}
-	case IPPROTO_UDP: {
-		struct udphdr *udph = l4;
-		if ((void *)(udph + 1) <= data_end) {
-			dest_port_be = udph->dest;
+		case IPPROTO_UDP: {
+			struct udphdr *udph = l4;
+			if ((void *)(udph + 1) <= data_end) {
+				dest_port_be = udph->dest;
+			}
+			break;
 		}
-		break;
-	}
-	default:
-		break;
+		default:
+			break;
+		}
 	}
 
 	__u64 len = skb->len;
