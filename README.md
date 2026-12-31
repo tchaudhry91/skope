@@ -49,7 +49,7 @@ Full-featured eBPF platforms (Hubble, Tetragon, Falco, commercial node agents) a
   │         key = (cgroup_id, dst_ip, dst_port)              │
   │         val = bytes (u64 atomic add, IPv4 L3 skb->len)   │
   └──────────────────────────┬───────────────────────────────┘
-                             │ wake once per window (default 30s)
+                             │ wake once per window (default 60s)
                              ▼
   userspace (skoped — static Zig + musl binary)
   ┌──────────────────────────────────────────────────────────┐
@@ -115,7 +115,7 @@ docker pull ghcr.io/tchaudhry91/skope:main
 ### CLI usage
 
 ```bash
-# Stream NDJSON to stdout (configless defaults: 30s window, RFC1918/private ignored)
+# Stream NDJSON to stdout (configless defaults: 60s window, RFC1918/private ignored)
 sudo ./zig-out/bin/skoped | jq .
 
 # With explicit config and OTLP/HTTP JSON sink
@@ -127,7 +127,7 @@ sudo ./zig-out/bin/skoped \
 Sample `stdout` record:
 
 ```json
-{"ts":1767010800,"scope":"egress","k8s.pod.uid":"12345678-1234-5678-9abc-def012345678","network.direction":"egress","window_seconds":30,"destination.ip":"1.1.1.1","destination.port":443,"source.bytes":12800}
+{"ts":1767010800,"scope":"egress","k8s.pod.uid":"12345678-1234-5678-9abc-def012345678","network.direction":"egress","window_seconds":60,"destination.ip":"1.1.1.1","destination.port":443,"source.bytes":12800}
 ```
 
 ### Configuration
@@ -136,7 +136,7 @@ Configuration is flat JSON ([skope.example.json](skope.example.json)). Unknown f
 
 ```json
 {
-  "window_seconds": 30,
+  "window_seconds": 60,
   "egress": {
     "enabled": true,
     "ignore_private": true,

@@ -3,7 +3,7 @@ const Io = std.Io;
 const log = std.log.scoped(.config);
 
 pub const Config = struct {
-    window_seconds: u32 = 30,
+    window_seconds: u32 = 60,
     egress: ?std.json.Value = null,
 };
 
